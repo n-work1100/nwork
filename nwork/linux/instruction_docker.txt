@@ -1,0 +1,319 @@
+1. Встановити Docker
+__________________________________________________
+Одной командою
+_______________________________________________________________________________________________________
+# Add Docker's official GPG key:
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# Add the repository to Apt sources:
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+_______________________________________________________________________________________________________
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl status docker
+sudo systemctl start docker
+sudo systemctl enable docker
+__________________________________________________
+
+
+2. Установить и запустить Nginx
+__________________________________________________
+sudo docker run -d --restart=always -p 8080:80 nginx
+__________________________________________________
+
+
+3. Установить и запустить Apache
+__________________________________________________
+sudo docker run -d --restart=always -p 8081:80 httpd
+__________________________________________________
+
+
+4. Зайти в контейнер httpd
+__________________________________________________
+sudo docker exec -it 743gd4tgr bash
+__________________________________________________
+
+
+5. Установить nano в httpd
+__________________________________________________
+apt -y update && apt install -y nano
+__________________________________________________
+
+
+6. Удалить image
+__________________________________________________
+sudo docker stop b8t
+sudo docker rm b8t
+__________________________________________________
+
+
+7. Создать свой image с сайтом
+__________________________________________________
+Скачать по ссылке
+curl -O https://html5up.net/dimension/download
+
+В папке с сайтом
+
+sudo nano Dockerfile
+FROM httpd:latest
+COPY . /usr/local/apache2/htdocs/
+
+sudo docker build -t nwork1100/test .
+nwork1100/test = имя image
+. = что файл Dockerfile лежит сдесь
+
+sudo docker run -d --restart=always -p 80:80 nwork1100/test
+
+sudo docker push nwork1100/test
+__________________________________________________
+
+
+8. Розгорнути в Docker контейнерах Wordpress + DB + phpMyAdmin.
+Використовуйте docker compose.
+Файли завантажити в новий Git репозиторій. І надати посилання на нього.
+__________________________________________________
+1 - Проверяем Docker и Docker Compose
+sudo docker --version
+sudo docker compose version
+
+Если Compose не установлен, выполни:
+sudo apt update
+sudo apt install docker-compose-plugin
+
+2 - Создаём директорию проекта
+mkdir wordpress-docker
+
+3 - Создаём файл docker-compose.yml
+Это главный файл нашей инфраструктуры.
+В нём мы опишем три сервиса, их настройки, сети, порты и постоянное хранилище.
+Создаём файл:
+nano docker-compose.yml
+
+Вставить:
+
+services:
+
+  db:
+    image: mysql:8.0
+    container_name: wordpress_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wpuser
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - wordpress_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  wordpress:
+    image: wordpress:php8.2-apache
+    container_name: wordpress_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wpuser
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wordpress_data:/var/www/html
+    networks:
+      - wordpress_network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: wordpress_phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    networks:
+      - wordpress_network
+
+volumes:
+  db_data:
+  wordpress_data:
+
+networks:
+  wordpress_network:
+    driver: bridge
+
+4 - Создаём файл с паролями .env
+Чтобы не хранить пароли непосредственно в docker-compose.yml, используем отдельный файл.
+Создаём:
+nano .env
+
+DB_PASSWORD=1
+DB_ROOT_PASSWORD=1
+
+Сохраняем и ограничиваем доступ к файлу:
+chmod 600 .env
+
+5 - Создать .gitignore для .env
+nano .gitignore
+
+6. Проверяем конфигурацию Docker Compose
+Перед запуском проверим YAML-файл:
+sudo docker compose config
+
+7. Загружаем образы и запускаем контейнеры
+sudo docker compose up -d
+
+Что происходит:
+1. Docker скачивает необходимые образы MySQL, WordPress и phpMyAdmin.
+2. Создаёт внутреннюю сеть.
+3. Создаёт два постоянных хранилища.
+4. Создаёт и запускает контейнеры.
+5. Проверяет готовность MySQL перед запуском зависимых сервисов.
+Параметр -d означает detached mode — запуск в фоновом режиме.
+
+8. Проверяем работу контейнеров
+sudo docker compose ps
+
+Проверяем все контейнеры Docker:
+sudo docker ps
+
+Проверяем скачанные образы:
+sudo docker images
+
+Проверяем логи:
+sudo docker compose logs
+
+9. Открываем WordPress и phpMyAdmin
+Сначала узнаём IP-адрес Ubuntu Server:
+ip -4 addr show
+
+10. Разбираемся с Docker Volumes
+Это важная часть задания.
+
+Мы использовали:
+volumes:
+  db_data:
+  wordpress_data:
+
+Что это означает?
+- db_data — хранит базу MySQL.
+- wordpress_data — хранит файлы WordPress, включая темы, плагины и загруженные изображения.
+Посмотреть созданные volumes:
+sudo docker volume ls
+
+Посмотреть информацию о конкретном:
+sudo docker volume inspect wordpress-docker_db_data
+
+Проверяем сохранность данных
+Остановим контейнеры:
+sudo docker compose down
+
+Эта команда удалит контейнеры и сеть проекта, но сохранит volumes.
+
+Запускаем обратно:
+sudo docker compose up -d
+
+11. Основные команды управления проектом
+Команда	Назначение
+docker compose up -d	Запустить проект
+docker compose down	Остановить и удалить контейнеры
+docker compose stop	Остановить контейнеры
+docker compose start	Запустить остановленные
+docker compose restart	Перезапустить
+docker compose ps	Посмотреть состояние
+docker compose logs	Посмотреть логи
+docker compose pull	Скачать обновлённые образы
+docker compose top	Посмотреть процессы контейнеров
+docker compose down -v	Удалить проект вместе с volumes
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________
+
+
+1.
+__________________________________________________
+
+__________________________________________________

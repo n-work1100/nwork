@@ -1,0 +1,108 @@
+1. Для копіювання/вставки ubuntu/win
+_______________________________________________
+sudo apt install virtualbox-guest-x11
+_______________________________________________
+
+
+2. Архіватор bzip2
+_______________________________________________
+sudo apt install bzip2
+_______________________________________________
+
+
+3. Google Chrome
+_______________________________________________
+wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+sudo apt install ./google-chrome-stable_current_amd64.deb
+
+google-chrome
+google-chrome --version
+rm google-chrome-stable_current_amd64.deb
+_______________________________________________
+
+
+4. WinBox
+_______________________________________________
+Скачать https://mikrotik.com/download/winbox?utm_source=chatgpt.com
+
+cd ~/Downloads
+unzip WinBox_Linux.zip -d WinBox
+chmod +x ~/Downloads/WinBox/WinBox
+
+Якщо відсутня бібліотека libxkbcommon-x11.so.0
+sudo apt update
+sudo apt install libxkbcommon-x11-0 -y
+sudo apt install libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 -y
+
+Ярлик на робочий стіл
+nano ~/Desktop/WinBox.desktop
+
+Вставить
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=WinBox
+Comment=MikroTik RouterOS Management
+Exec=/home/master/Downloads/WinBox/WinBox
+Icon=network-server
+Terminal=false
+Categories=Network;
+
+- Ctrl + O → Enter
+- Ctrl + X
+
+chmod +x ~/Desktop/WinBox.desktop
+
+На рабочем столе:
+1. Найди ярлык WinBox.
+2. Нажми правой кнопкой мыши.
+3. Выбери Allow Launching (Разрешить запуск).
+_______________________________________________
+
+
+5.
+_______________________________________________
+
+_______________________________________________
+
+
+1.
+_______________________________________________
+
+_______________________________________________
+
+
+1.
+_______________________________________________
+
+_______________________________________________
+
+
+1.
+_______________________________________________
+
+_______________________________________________
+
+
+1.
+_______________________________________________
+
+_______________________________________________
+
+
+1.
+_______________________________________________
+
+_______________________________________________
+
+
+1.
+_______________________________________________
+
+_______________________________________________
+
+
+1.
+_______________________________________________
+
+_______________________________________________

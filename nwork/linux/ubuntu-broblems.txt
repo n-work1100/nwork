@@ -1,0 +1,149 @@
+1. Графика ubuntu-server
+_______________________________________________________
+Settings
+Display
+Graphics Controller = VBoxSVGA
+Video Memory = 128MB
+Enable 3D Acceleration: вимкнено
+
+Запускаєм
+Якщо не працює, прислати результати команд:
+
+lsb_release -a
+systemctl status gdm3
+cat /etc/gdm3/custom.conf
+ls -la /usr/share/wayland-sessions/
+ls -la /usr/share/xsessions/
+_______________________________________________________
+
+
+2. На весь екран(гостьове доповнення)
+_______________________________________________________
+Devices -> Insert Guest Additions CD Image
+
+lsblk
+sudo sh /run/media/master/VBox_GAs_7.1.16/VBoxLinuxAdditions.run
+
+sudo reboot
+
+Після перезагрузки перевірити модулі
+lsmod | grep vbox
+_______________________________________________________
+
+
+3. Спячий режим
+_______________________________________________________
+Settings -> Power
+_______________________________________________________
+
+
+4.Не працює інтернет в браузере ubuntu при налаштуванні RouterOS DNS
+_______________________________________________________
+sudo nano /etc/netplan/00-installer-config.yaml
+network:
+  version: 2
+  renderer: NetworkManager
+  ethernets:
+    enp0s3:
+      match:
+        macaddress: "08:00:27:1d:5e:13"
+      addresses:
+      - "172.16.1.10/24"
+      nameservers:
+        addresses:
+        - 8.8.8.8
+        - 1.1.1.1
+      dhcp4: false
+      dhcp6: false
+      set-name: "enp0s3"
+      routes:
+      - to: "default"
+        via: "172.16.1.1"
+
+###
+master@server:~$ sudo resolvectl dns enp0s3 8.8.8.8 1.1.1.1
+master@server:~$ resolvectl status
+
+&&
+
+sudo resolvectl dns "$(ip route | awk '/default/ {print $5; exit}')" 8.8.8.8 1.1.1.1
+###
+
+Перевірити DNS
+resolvectl status
+ping -c 4 google.com
+_______________________________________________________
+
+
+5. Ctrl+C Ctrl+v
+_______________________________________________________
+VBoxClient --version
+echo $XDG_SESSION_TYPE
+pgrep -af VBoxClient
+VBoxClient --clipboard
+_______________________________________________________
+
+
+6. ubuntu-server не підключається через ModaXterm SSH (трафік через RouterOS)
+_______________________________________________________
+Змінити маршрут ... ...
+_______________________________________________________
+
+
+7. Установить файл подкачки
+_______________________________________________________
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+swapon --show
+_______________________________________________________
+
+
+8. Подключить диски C D E к ubuntu
+_______________________________________________________
+ubuntu -> Settings -> Shared Folders -> +
+Добавить диски
+
+sudo usermod -aG vboxsf $USER
+Если usermod: group 'vboxsf' does not exist
+
+Проверяем VirtualBox Guest Additions
+lsmod | grep -E 'vboxguest|vboxsf'
+
+Если отсутствует
+sudo apt install virtualbox-guest-utils virtualbox-guest-x11
+
+Проверяем группу и модуль
+После установки:
+getent group vboxsf
+
+Затем:
+lsmod | grep vbox
+
+Добавляем пользователя в группу
+Выполни:
+sudo usermod -aG vboxsf master
+
+Проверим:
+groups master
+_______________________________________________________
+
+
+1.
+_______________________________________________________
+
+_______________________________________________________
+
+
+1.
+_______________________________________________________
+
+_______________________________________________________
+
+
+1.
+_______________________________________________________
+
+_______________________________________________________
