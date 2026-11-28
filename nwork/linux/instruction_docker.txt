@@ -62,13 +62,16 @@ __________________________________________________
 7. Создать свой image с сайтом
 __________________________________________________
 Скачать по ссылке
-curl -O https://html5up.net/dimension/download
+curl -O https://html5up.net/ethereal/download
 
 В папке с сайтом
 
 sudo nano Dockerfile
 FROM httpd:latest
+
 COPY . /usr/local/apache2/htdocs/
+
+EXPOSE 80
 
 sudo docker build -t nwork1100/test .
 nwork1100/test = имя image
@@ -255,7 +258,14 @@ __________________________________________________
 
 1.
 __________________________________________________
+В браузере Windows открой:
+- WordPress: http://IP_ТВОЕГО_СЕРВЕРА:8082
+- phpMyAdmin: http://IP_ТВОЕГО_СЕРВЕРА:8081
+- Jenkins: http://IP_ТВОЕГО_СЕРВЕРА:8080
+- Nagios: http://IP_ТВОЕГО_СЕРВЕРА:8090
 
+Разблокировать Jankins
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
 __________________________________________________
 
 

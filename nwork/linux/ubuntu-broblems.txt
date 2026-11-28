@@ -131,9 +131,67 @@ groups master
 _______________________________________________________
 
 
-1.
+9. Подключиться с ubuntu-server до github по ssh
 _______________________________________________________
+1 ->> Создаём SSH-ключ
+Выполни в Ubuntu:
+ssh-keygen -t ed25519 -C "n.work@gmail.com"
 
+Появится вопрос:
+Enter file in which to save the key (/home/master/.ssh/id_ed25519):
+
+Просто нажми Enter.
+
+Затем будет вопрос о парольной фразе:
+Enter passphrase (empty for no passphrase):
+
+После создания ключа проверь:
+ls -la ~/.ssh
+
+Должны появиться два файла:
+Файл  Назначение
+id_ed25519  Приватный ключ — никому не передавать
+id_ed25519.pub  Публичный ключ — его добавим в GitHub
+
+2 ->> Копируем публичный ключ
+В Ubuntu выполни:
+cat ~/.ssh/id_ed25519.pub
+
+Увидишь строку примерно такого формата:
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... n.work@gmail.com
+
+Скопируй всю строку целиком. Это публичный ключ, его можно добавлять в GitHub.
+
+Важно
+Не копируй содержимое id_ed25519 без .pub — это приватный ключ.
+
+Добавляем ключ в GitHub
+1. Открой GitHub SSH keys.
+2. Нажми New SSH key.
+3. Заполни:
+Поле  Значение
+Title Ubuntu Docker Server
+Key type  Authentication Key
+Key Вставь скопированную строку
+
+4. Нажми Add SSH key.
+5. Если GitHub попросит пароль или подтверждение аккаунта — выполни его самостоятельно.
+
+3 ->> Проверяем SSH-соединение
+В Ubuntu выполни:
+ssh -T git@github.com
+
+При первом подключении появится вопрос:
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+
+Введи:
+yes
+
+Enter passphrase for key '/home/master/.ssh/id_ed25519': me
+
+Если всё настроено правильно, увидишь примерно такой ответ:
+Hi nwork1100! You've successfully authenticated,
+but GitHub does not provide shell access.
 _______________________________________________________
 
 

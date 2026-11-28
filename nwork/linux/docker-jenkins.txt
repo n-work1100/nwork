@@ -1,0 +1,487 @@
+--1--
+Создать свой image с сайтом
+__________________________________________________
+Скачать по ссылке
+curl -O https://html5up.net/ethereal/download
+
+В папке с сайтом
+
+sudo nano Dockerfile
+FROM httpd:latest
+
+COPY . /usr/local/apache2/htdocs/
+
+EXPOSE 80
+
+sudo docker build -t nwork1100/test .
+nwork1100/test = имя image
+. = что файл Dockerfile лежит сдесь
+
+sudo docker run -d --restart=always -p 80:80 nwork1100/test
+
+sudo docker push nwork1100/test
+__________________________________________________
+
+
+--2--
+Теперь подготовим Jenkinsfile. Он будет выполнять следующие действия:
+__________________________________________________
+1. Собирать Docker-образ из Dockerfile.
+2. Авторизоваться в Docker Hub через Jenkins Credentials.
+3. Отправлять образ в nwork1100/demo_ci.
+4. Запускать контейнер на порту 8091.
+5. Позже добавим уведомления в Telegram.
+Пароль Docker Hub в Jenkinsfile записывать не будем — настроим его отдельно в Jenkins.
+
+1. Создаём Jenkinsfile
+Выполни на Ubuntu-сервере в терминале:
+nano Jenkinsfile
+
+Вставь следующий код:
+
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'nwork1100/demo_ci'
+        CONTAINER_NAME = 'demo-ci-dimension'
+        DEPLOY_PORT = '8091'
+    }
+
+    stages {
+        stage('Build Docker Image') {
+            steps {
+                sh '''
+                    docker build \
+                        -t ${IMAGE_NAME}:${BUILD_NUMBER} \
+                        -t ${IMAGE_NAME}:latest .
+                '''
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        echo "$DOCKERHUB_PASSWORD" | docker login \
+                            -u "$DOCKERHUB_USER" --password-stdin
+
+                        docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+                        docker push ${IMAGE_NAME}:latest
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy Container') {
+            steps {
+                sh '''
+                    docker rm -f ${CONTAINER_NAME} 2>/dev/null || true
+
+                    docker run -d \
+                        --name ${CONTAINER_NAME} \
+                        --restart unless-stopped \
+                        -p ${DEPLOY_PORT}:80 \
+                        ${IMAGE_NAME}:${BUILD_NUMBER}
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Deployment completed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Check the stage logs.'
+        }
+    }
+}
+
+ubuntu:
+git add Jenkinsfile
+git commit -m "Add Jenkins pipeline"
+git push origin master
+__________________________________________________
+
+
+--3--
+Следующий этап — Docker Hub Credentials
+__________________________________________________
+Открой Jenkins:
+
+http://192.168.0.146:8080
+
+Перейди:
+1. Manage Jenkins
+2. Credentials
+3. System
+4. Global credentials (unrestricted)
+5. Add Credentials
+Заполни:
+Поле	Значение
+Kind	Username with password
+Username	nwork1100
+Password	Твой пароль или Docker Hub Access Token
+ID	dockerhub-credentials
+Description	Docker Hub credentials
+
+Нажми Create.
+__________________________________________________
+
+
+--4--
+Создание Jenkins Job
+__________________________________________________
+Открой Jenkins: http://192.168.0.146:8080
+1. Нажми New Item.
+2. Введи имя: demo_ci.
+3. Выбери тип Pipeline.
+4. Нажми OK.
+Шаг 2. Настройка Pipeline
+На странице конфигурации прокрути вниз до раздела Pipeline.
+
+Выставь следующие параметры:
+Поле	Значение
+Definition ->	Pipeline script from SCM
+SCM ->	Git
+Repository URL ->	https://github.com/n-work1100/demo_ci.git
+Credentials	-> None
+Branch Specifier ->	*/master
+Script Path	-> Jenkinsfile
+
+Поскольку репозиторий публичный, GitHub Credentials для чтения не нужны.
+Пока не нажимай Build Now. Сначала нажми Save.
+Напиши, когда Job demo_ci будет создан.
+__________________________________________________
+
+
+--5--
+Запускаем сборку
+__________________________________________________
+В Jenkins:
+1. Открой Job demo_ci.
+2. Слева нажми Build Now.
+3. Дождись завершения сборки.
+Шаг 2. Смотрим результат
+Открой появившийся номер сборки, например #1.
+
+Затем нажми Console Output.
+
+Ожидаем три этапа:
+- Build Docker Image — сборка Docker-образа.
+- Push to Docker Hub — отправка образа в Docker Hub.
+- Deploy Container — запуск контейнера.
+__________________________________________________
+
+
+--6--
+Создаём Telegram-бота
+__________________________________________________
+1. Открой BotFather в Telegram.
+2. Нажми Start.
+3. Отправь команду:
+/newbot
+
+4. Введи название бота, например:
+Demo CI Jenkins
+
+5. Затем придумай username. Он обязательно должен заканчиваться на bot, например:
+demo_ci_nwork1100_bot
+
+6. BotFather выдаст токен бота.
+Секретная информация
+Сохрани токен в надёжном месте. Не публикуй его и не присылай мне.
+__________________________________________________
+
+
+--7--
+Создаём Telegram-канал
+__________________________________________________
+В Telegram:
+1. Нажми на значок создания сообщения (карандаш).
+2. Выбери New Channel / Создать канал.
+3. Название канала:
+Demo CI Notifications
+
+
+4. Описание:
+Jenkins CI/CD build and deployment notifications
+
+
+5. Выбери тип канала Private / Частный.
+6. Создай канал.
+Шаг 3. Добавляем бота в канал
+1. Открой созданный канал.
+2. Перейди в управление каналом.
+3. Выбери Administrators / Администраторы.
+4. Нажми Add Administrator / Добавить администратора.
+5. Найди своего бота по username.
+6. Добавь его с правом публикации сообщений (Post Messages)
+__________________________________________________
+
+
+--8--
+Получаем ID канала
+__________________________________________________
+Сначала открой свой Telegram-канал и отправь тестовое сообщение:
+Jenkins CI/CD integration test
+__________________________________________________
+
+
+--9--
+Получаем ID через Windows PowerShell
+На своём Windows-компьютере открой PowerShell и выполни:
+__________________________________________________
+$secureToken = Read-Host "Enter Telegram bot token" -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureToken)
+
+try {
+    $token = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    $url = "https://api.telegram.org/bot$token/getUpdates"
+    $result = Invoke-RestMethod -Uri $url -Method Get
+
+    $result.result | ForEach-Object {
+        if ($_.channel_post) {
+            [PSCustomObject]@{
+                Channel = $_.channel_post.chat.title
+                ChatID  = $_.channel_post.chat.id
+            }
+        }
+    }
+}
+finally {
+    if ($ptr -ne [IntPtr]::Zero) {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    }
+    $token = $null
+    $url = $null
+}
+
+
+PowerShell попросит токен. Вставь его туда — ввод будет скрыт.
+В результате ожидаем примерно такую таблицу:
+
+Channel                 ChatID
+-------                 ------
+Demo CI Notifications   -1001234567890
+__________________________________________________
+
+
+--10--
+Теперь подключим Telegram к Jenkins.
+Добавляем Telegram Credentials в Jenkins
+__________________________________________________
+Открой:
+
+http://192.168.0.146:8080
+
+Перейди:
+
+Manage Jenkins → Credentials → System → Global credentials (unrestricted) → Add Credentials
+
+Создай первую запись:
+Поле	Значение
+Kind	Secret text
+Secret	Токен Telegram-бота
+ID	TELEGRAM_TOKEN
+Description	Telegram Bot Token
+
+Нажми Create.
+
+Теперь создай вторую запись:
+Поле	Значение
+Kind	Secret text
+Secret	-1006008873015
+ID	CHAT_ID
+Description	Telegram Channel ID
+
+Нажми Create.
+
+Токен вводи непосредственно в Jenkins, не присылай его в чат и не сохраняй в GitHub.
+__________________________________________________
+
+
+--11--
+Отлично! Теперь осталось добавить отправку уведомлений в Jenkinsfile.
+Сделаем так, чтобы Telegram получал сообщение после каждой сборки:
+- SUCCESS
+   — сборка и развёртывание успешны.
+- FAILURE
+   — произошла ошибка.
+- Также будет указан номер сборки и ссылка на неё в Jenkins.
+Обновляем Jenkinsfile
+__________________________________________________
+nano Jenkinsfile
+
+Замени содержимое файла следующим кодом:
+
+
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'nwork1100/demo_ci'
+        CONTAINER_NAME = 'demo-ci-dimension'
+        DEPLOY_PORT = '8091'
+    }
+
+    stages {
+        stage('Build Docker Image') {
+            steps {
+                sh '''
+                    docker build \
+                        -t ${IMAGE_NAME}:${BUILD_NUMBER} \
+                        -t ${IMAGE_NAME}:latest .
+                '''
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        echo "$DOCKERHUB_PASSWORD" | docker login \
+                            -u "$DOCKERHUB_USER" --password-stdin
+
+                        docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+                        docker push ${IMAGE_NAME}:latest
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy Container') {
+            steps {
+                sh '''
+                    docker rm -f ${CONTAINER_NAME} 2>/dev/null || true
+
+                    docker run -d \
+                        --name ${CONTAINER_NAME} \
+                        --restart unless-stopped \
+                        -p ${DEPLOY_PORT}:80 \
+                        ${IMAGE_NAME}:${BUILD_NUMBER}
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                def message = currentBuild.currentResult == 'SUCCESS' ?
+                "✅ Build completed: ${env.JOB_NAME} #${env.BUILD_NUMBER}" :
+                "❌ Build failed: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
+
+            withCredentials([
+                string(credentialsId: 'TELEGRAM_TOKEN', variable: 'TELEGRAM_TOKEN'),
+                string(credentialsId: 'CHAT_ID', variable: 'CHAT_ID')
+            ]) {
+                withEnv(["TELEGRAM_MESSAGE=${message}"]) {
+                    sh '''
+                        curl --fail --silent --show-error \
+                            --request POST \
+                            "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+                            --data-urlencode "chat_id=${CHAT_ID}" \
+                            --data-urlencode "text=${TELEGRAM_MESSAGE}"
+                    '''
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+Затем в Ubuntu выполни:
+git add Jenkinsfile
+git commit -m "Add Telegram notifications"
+git push origin master
+
+########################
+Код для проверки fail
+После stage('Build Docker Image') {
+
+stage('Test Failure Notification') {
+    steps {
+        error('Intentional failure test')
+    }
+}
+
+Перед stage('Push to Docker Hub') {
+########################
+__________________________________________________
+
+
+--12--
+Проверяем уведомления
+__________________________________________________
+1. Открой Jenkins → demo_ci.
+2. Нажми Build Now.
+3. Дождись завершения Pipeline.
+4. Проверь Telegram-канал Demo CI Notifications.
+__________________________________________________
+DONE
+Ссылки на проект
+- GitHub: https://github.com/n-work1100/demo_ci
+- Docker Hub: https://hub.docker.com/r/nwork1100/demo_ci
+- Jenkins: http://192.168.0.146:8080/job/demo_ci/
+- Сайт: http://192.168.0.146:8091/dimension/
+
+
+--0--
+
+__________________________________________________
+
+__________________________________________________
+
+
+--0--
+
+__________________________________________________
+
+__________________________________________________
+
+
+--0--
+
+__________________________________________________
+
+__________________________________________________
+
+
+--0--
+
+__________________________________________________
+
+__________________________________________________
+
+
+--0--
+
+__________________________________________________
+
+__________________________________________________
+
+
+--0--
+
+__________________________________________________
+
+__________________________________________________

@@ -1,9 +1,19 @@
+
+
 --1--
 Зупинити/Запустити/Перезавантажити камеру
 __________________________________________
 docker compose stop sim-camera
 docker compose start sim-camera
 docker compose restart sim-camera
+
+sim-camera
+cam-lab-01
+172.30.0.21
+
+sim-switch
+sw-lab-01
+172.30.0.11
 __________________________________________
 
 
