@@ -1,3 +1,35 @@
+Установить Jenkins
+sudo bash install
+
+&&
+
+sudo apt -y update
+sudo apt install -y fontconfig openjdk-21-jre
+sudo apt install -y wget gnupg
+sudo wget -O /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+sudo apt update
+sudo apt install -y jenkins
+
+sudo systemctl start jenkins
+sudo systemctl enable jenkins
+sudo systemctl status jenkins
+
+http://192.168.0.193:8080/
+__________________________________________________
+
+--Розблокировать Jenkins
+__________________________________________________
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+
+Ввести пароль на http://192.168.0.193:8080/
+Install suggested plugins
+
+Заполнить
+
+Start Jenkins
+__________________________________________________
+
 --1--
 Создать свой image с сайтом
 __________________________________________________
@@ -43,9 +75,9 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = 'nwork1100/demo_ci'
-        CONTAINER_NAME = 'demo-ci-dimension'
-        DEPLOY_PORT = '8091'
+        IMAGE_NAME = 'nwork1100/try-jenkins'
+        CONTAINER_NAME = 'try-jenkins'
+        DEPLOY_PORT = '8040'
     }
 
     stages {
@@ -127,16 +159,15 @@ http://192.168.0.146:8080
 4. Global credentials (unrestricted)
 5. Add Credentials
 Заполни:
-Поле	Значение
-Kind	Username with password
-Username	nwork1100
-Password	Твой пароль или Docker Hub Access Token
-ID	dockerhub-credentials
-Description	Docker Hub credentials
+Поле:	Значение
+Kind:	Username with password
+Username:	nwork1100 (dockerhub)
+Password:	Твой пароль или Docker Hub Access Token
+ID:	dockerhub-credentials
+Description: Docker Hub credentials
 
 Нажми Create.
 __________________________________________________
-
 
 --4--
 Создание Jenkins Job
@@ -146,6 +177,7 @@ __________________________________________________
 2. Введи имя: demo_ci.
 3. Выбери тип Pipeline.
 4. Нажми OK.
+
 Шаг 2. Настройка Pipeline
 На странице конфигурации прокрути вниз до раздела Pipeline.
 
@@ -162,7 +194,6 @@ Script Path	-> Jenkinsfile
 Пока не нажимай Build Now. Сначала нажми Save.
 Напиши, когда Job demo_ci будет создан.
 __________________________________________________
-
 
 --5--
 Запускаем сборку

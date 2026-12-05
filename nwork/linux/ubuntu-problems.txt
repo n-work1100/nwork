@@ -1,0 +1,455 @@
+1. Графика ubuntu-server
+_______________________________________________________
+Settings
+Display
+Graphics Controller = VBoxSVGA
+Video Memory = 128MB
+Enable 3D Acceleration: вимкнено
+
+Запускаєм
+Якщо не працює, прислати результати команд:
+
+lsb_release -a
+systemctl status gdm3
+cat /etc/gdm3/custom.conf
+ls -la /usr/share/wayland-sessions/
+ls -la /usr/share/xsessions/
+_______________________________________________________
+
+
+2. На весь екран(гостьове доповнення)
+_______________________________________________________
+Devices -> Insert Guest Additions CD Image
+
+lsblk
+sudo sh /run/media/master/VBox_GAs_7.1.16/VBoxLinuxAdditions.run
+
+sudo reboot
+
+Після перезагрузки перевірити модулі
+lsmod | grep vbox
+_______________________________________________________
+
+
+3. Спячий режим
+_______________________________________________________
+Settings -> Power
+_______________________________________________________
+
+
+4.Не працює інтернет в браузере ubuntu при налаштуванні RouterOS DNS
+_______________________________________________________
+sudo nano /etc/netplan/00-installer-config.yaml
+network:
+  version: 2
+  renderer: NetworkManager
+  ethernets:
+    enp0s3:
+      match:
+        macaddress: "08:00:27:1d:5e:13"
+      addresses:
+      - "172.16.1.10/24"
+      nameservers:
+        addresses:
+        - 8.8.8.8
+        - 1.1.1.1
+      dhcp4: false
+      dhcp6: false
+      set-name: "enp0s3"
+      routes:
+      - to: "default"
+        via: "172.16.1.1"
+
+###
+master@server:~$ sudo resolvectl dns enp0s3 8.8.8.8 1.1.1.1
+master@server:~$ resolvectl status
+
+&&
+
+sudo resolvectl dns "$(ip route | awk '/default/ {print $5; exit}')" 8.8.8.8 1.1.1.1
+###
+
+Перевірити DNS
+resolvectl status
+ping -c 4 google.com
+_______________________________________________________
+
+
+5. Ctrl+C Ctrl+v
+_______________________________________________________
+VBoxClient --version
+echo $XDG_SESSION_TYPE
+pgrep -af VBoxClient
+VBoxClient --clipboard
+_______________________________________________________
+
+
+6. ubuntu-server не підключається через ModaXterm SSH (трафік через RouterOS)
+_______________________________________________________
+Змінити маршрут ... ...
+_______________________________________________________
+
+
+7. Установить файл подкачки
+_______________________________________________________
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+swapon --show
+_______________________________________________________
+
+
+8. Подключить диски C D E к ubuntu
+_______________________________________________________
+ubuntu -> Settings -> Shared Folders -> +
+Добавить диски
+
+sudo usermod -aG vboxsf $USER
+Если usermod: group 'vboxsf' does not exist
+
+Проверяем VirtualBox Guest Additions
+lsmod | grep -E 'vboxguest|vboxsf'
+
+Если отсутствует
+sudo apt install virtualbox-guest-utils virtualbox-guest-x11
+
+Проверяем группу и модуль
+После установки:
+getent group vboxsf
+
+Затем:
+lsmod | grep vbox
+
+Добавляем пользователя в группу
+Выполни:
+sudo usermod -aG vboxsf master
+
+Проверим:
+groups master
+_______________________________________________________
+
+
+9. Подключиться с ubuntu-server до github по ssh
+_______________________________________________________
+1 ->> Создаём SSH-ключ
+Выполни в Ubuntu:
+ssh-keygen -t ed25519 -C "n.work@gmail.com"
+
+Появится вопрос:
+Enter file in which to save the key (/home/master/.ssh/id_ed25519):
+
+Просто нажми Enter.
+
+Затем будет вопрос о парольной фразе:
+Enter passphrase (empty for no passphrase):
+
+После создания ключа проверь:
+ls -la ~/.ssh
+
+Должны появиться два файла:
+Файл  Назначение
+id_ed25519  Приватный ключ — никому не передавать
+id_ed25519.pub  Публичный ключ — его добавим в GitHub
+
+2 ->> Копируем публичный ключ
+В Ubuntu выполни:
+cat ~/.ssh/id_ed25519.pub
+
+Увидишь строку примерно такого формата:
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... n.work@gmail.com
+
+Скопируй всю строку целиком. Это публичный ключ, его можно добавлять в GitHub.
+
+Важно
+Не копируй содержимое id_ed25519 без .pub — это приватный ключ.
+
+Добавляем ключ в GitHub
+1. Открой GitHub SSH keys.
+2. Нажми New SSH key.
+3. Заполни:
+Поле  Значение
+Title Ubuntu Docker Server
+Key type  Authentication Key
+Key Вставь скопированную строку
+
+4. Нажми Add SSH key.
+5. Если GitHub попросит пароль или подтверждение аккаунта — выполни его самостоятельно.
+
+3 ->> Проверяем SSH-соединение
+В Ubuntu выполни:
+ssh -T git@github.com
+
+При первом подключении появится вопрос:
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+
+Введи:
+yes
+
+Enter passphrase for key '/home/master/.ssh/id_ed25519': me
+
+Если всё настроено правильно, увидишь примерно такой ответ:
+Hi nwork1100! You've successfully authenticated,
+but GitHub does not provide shell access.
+
+Переключи origin на SSH
+Выполни:
+git remote set-url origin git@github.com:n-work1100/stellar.git
+
+Если ошибка:
+master@try:~/story$ git remote set-url origin git@github.com:n-work1100/try-jenkins.git
+error: No such remote 'origin'
+
+Выполнить:
+git remote -v
+git remote add origin git@github.com:n-work1100/try-jenkins.git
+git push -u origin master
+
+Проверь SSH-подключение к GitHub:
+ssh -T git@github.com
+_______________________________________________________
+
+
+10. MCP github error
+_______________________________________________________
+
+_______________________________________________________
+
+
+11. Подключение Jenkins в Docker
+_______________________________________________________
+2. Проверяем Ubuntu Server
+Подключись к Ubuntu Server под пользователем с правами sudo и выполни:
+whoami
+
+
+Затем:
+ls -l /var/run/docker.sock
+
+
+И:
+id jenkins
+
+
+И:
+getent group docker
+
+
+Нам нужно увидеть:
+- владельца и группу Docker-сокета;
+- состоит ли пользователь jenkins в группе docker;
+- какие группы назначены Jenkins.
+3. Как будем исправлять
+Если проверка подтвердит, что Jenkins не состоит в группе docker, исправление будет таким:
+
+sudo usermod -aG docker jenkins
+
+
+Затем потребуется перезапустить Jenkins:
+sudo systemctl restart jenkins
+
+
+После перезапуска проверим:
+id jenkins
+
+me:
+master@try:~/stellar$ whoami
+master
+master@try:~/stellar$ ls -l /var/run/docker.sock
+srw-rw---- 1 root docker 0 Dec  3 15:37 /var/run/docker.sock
+master@try:~/stellar$ id jenkins
+uid=104(jenkins) gid=108(jenkins) groups=108(jenkins)
+master@try:~/stellar$ getent group docker
+docker:x:983:
+
+Теперь причина подтверждена на 100%.
+1. Результаты диагностики
+Посмотрим на ключевые строки:
+
+Docker socket:
+srw-rw---- 1 root docker ... /var/run/docker.sock
+
+
+Это означает:
+- владелец: root;
+- группа: docker;
+- права: 660 — чтение и запись доступны владельцу и группе.
+Пользователь Jenkins:
+uid=104(jenkins) gid=108(jenkins) groups=108(jenkins)
+
+
+Jenkins не входит в группу docker.
+
+Группа Docker:
+docker:x:983:
+
+
+Группа существует, но пока не содержит пользователей.
+Причина найдена
+2. Исправляем права
+Выполни от пользователя master:
+sudo usermod -aG docker jenkins
+
+
+Что делает команда:
+- usermod — изменяет параметры пользователя;
+- -a — добавляет группу, не удаляя остальные;
+- -G docker — добавляет пользователя в группу Docker;
+- jenkins — пользователь, которому назначаем группу.
+Важно использовать именно -aG, а не просто -G, чтобы случайно не удалить другие дополнительные группы.
+3. Перезапускаем Jenkins
+sudo systemctl restart jenkins
+
+
+Проверяем:
+id jenkins
+
+
+Ожидаемый результат:
+uid=104(jenkins) gid=108(jenkins) groups=108(jenkins),983(docker)
+
+
+Проверяем состояние Jenkins:
+sudo systemctl status jenkins --no-pager
+
+
+4. Повторно запускаем Pipeline
+Открой Jenkins:
+Jenkins — StellarНажми Build Now.
+_______________________________________________________
+
+
+
+12. Куда отправлять github в docekerhub
+_______________________________________________________
+Здесь надо указывать в какой репозиторий на dockerhub отправлять изменения: pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'nwork1100/demo_ci'
+        CONTAINER_NAME = 'demo-ci-dimension'
+        DEPLOY_PORT = '8090'
+    }
+
+
+Да, именно здесь указывается Docker Hub repository, куда Jenkins будет отправлять собранный Docker-образ.
+
+Сейчас у тебя указано:
+
+environment {
+    IMAGE_NAME = 'nwork1100/demo_ci'
+    CONTAINER_NAME = 'demo-ci-dimension'
+    DEPLOY_PORT = '8090'
+}
+Если хочешь отправлять образы в другой репозиторий, например nwork1100/stellar, меняешь только IMAGE_NAME:
+
+environment {
+    IMAGE_NAME = 'nwork1100/stellar'
+    CONTAINER_NAME = 'demo-ci-dimension'
+    DEPLOY_PORT = '8090'
+}
+Как это работает:
+
+nwork1100 — твой Docker Hub username.
+
+stellar — название репозитория на Docker Hub.
+
+IMAGE_NAME — используется далее в Pipeline при сборке и отправке образа.
+
+Например, если дальше в Pipeline есть:
+
+docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} .
+docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+то образ отправится в:
+
+docker.io/nwork1100/stellar
+
+Важно: репозиторий stellar должен существовать на Docker Hub, а Jenkins должен иметь настроенные Docker Hub credentials.
+
+Остальные параметры менять не нужно.
+_______________________________________________________
+
+
+13. + docker build -t nwork1100/try-jenkins:1 -t nwork1100/try-jenkins:latest .
+ERROR: permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+_______________________________________________________
+Объяснение:
+
+Docker использует специальный сокет:
+/var/run/docker.sock
+
+
+Через него Jenkins обращается к Docker Engine.
+
+У пользователя jenkins недостаточно прав для доступа к этому сокету.
+
+Важно: это не ошибка Docker Hub, не ошибка Jenkinsfile и не проблема с именем репозитория.
+
+Как исправить
+На твоём Ubuntu-сервере выполни:
+
+Шаг 1. Добавь Jenkins в группу Docker
+sudo usermod -aG docker jenkins
+
+Шаг 2. Перезапусти Jenkins
+sudo systemctl restart jenkins
+
+
+Шаг 3. Проверь принадлежность пользователя к группе
+id jenkins
+
+
+В выводе должна присутствовать группа docker, например:
+uid=... (jenkins) gid=... groups=...,docker
+
+
+Шаг 4. Проверь права на Docker socket
+ls -l /var/run/docker.sock
+
+Обычно ожидается:
+srw-rw---- 1 root docker ... /var/run/docker.sock
+
+
+Шаг 5. Проверь доступ к Docker от имени Jenkins
+sudo -u jenkins docker ps
+_______________________________________________________
+
+
+13.
+_______________________________________________________
+
+_______________________________________________________
+
+
+13.
+_______________________________________________________
+
+_______________________________________________________
+
+
+13.
+_______________________________________________________
+
+_______________________________________________________
+
+
+13.
+_______________________________________________________
+
+_______________________________________________________
+
+
+13.
+_______________________________________________________
+
+_______________________________________________________
+
+
+13.
+_______________________________________________________
+
+_______________________________________________________
+
+
+

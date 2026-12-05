@@ -1,0 +1,256 @@
+Вопрос: если в Cisco Packet Tracer сделать топологию, можно ли на эту топологию настроить мониторинг такой как на камеры(которую вчера делали)?
+Да! И это очень хорошая идея для следующей лабораторной работы. Мы можем подключить топологию из Cisco Packet Tracer к нашей системе мониторинга Nagios, которую вчера развернули на Ubuntu через Docker.
+
+Но есть один важный нюанс: Packet Tracer — это симулятор, а не полноценная физическая сеть. Поэтому возможности мониторинга зависят от того, какие сетевые протоколы поддерживают эмулируемые устройства.
+
+2. Как связать Packet Tracer с Nagios
+Есть два варианта.
+
+Вариант A — через реальную сетевую связность
+
+Если получится организовать связь между виртуальной сетью Packet Tracer и Ubuntu, Nagios сможет проверять устройства по IP.
+
+Вариант B — через SNMP
+
+Если конкретное устройство и версия Packet Tracer поддерживают SNMP, можно попробовать получать дополнительные параметры через SNMP.
+
+Но поддержка SNMP в Packet Tracer ограничена, поэтому полноценный SNMP-мониторинг Cisco лучше отрабатывать на GNS3 или EVE-NG.
+
+3. Что я предлагаю сделать
+Новая лабораторная работа
+Практический проект
+Мониторинг сети Cisco с помощью Nagios
+1. Создать топологию в Cisco Packet Tracer.
+2. Настроить IP-адресацию и маршрутизацию.
+3. Проверить связь между устройствами.
+4. Подключить сеть к Ubuntu с Nagios.
+5. Добавить маршрутизаторы, коммутаторы и серверы в Nagios.
+6. Настроить проверки доступности и уведомления Telegram.
+7. Отключать устройства в симуляторе и наблюдать за срабатыванием Nagios.
+
+4. Один важный вопрос
+Какую версию Cisco Packet Tracer ты используешь?
+
+И ещё: я бы предложил сделать именно эту лабораторную следующей после завершения нашей работы с камерами. Так мы постепенно перейдём от мониторинга отдельных устройств к мониторингу целой корпоративной сети.
+
+9.0.0
+
+Отлично! Значит, у нас Cisco Packet Tracer 9.0.0.
+
+С этой версией можем попробовать построить связку Packet Tracer + Nagios.
+
+Важный момент: в Packet Tracer моделируются ICMP и SNMP, но полноценная интеграция с внешним Nagios требует отдельной проверки сетевой связности.
+
+1. Создадим корпоративную сеть в Packet Tracer.
+2. Настроим маршрутизатор Cisco и два коммутатора.
+3. Создадим несколько VLAN.
+4. Настроим IP-адреса и маршрутизацию.
+5. Подключим Ubuntu с Nagios.
+6. Попробуем организовать мониторинг Cisco по ICMP, а затем SNMP.
+Для начала один вопрос:
+
+Твоя Ubuntu Server с Nagios сейчас работает в VirtualBox отдельно от Windows, а Cisco Packet Tracer установлен непосредственно на Windows 10?
+
+Это важно для выбора способа соединения двух сетей.
+
+Твоя Ubuntu Server с Nagios сейчас работает в VirtualBox отдельно от Windows, 
+а Cisco Packet Tracer установлен непосредственно на Windows 10? Да
+
+Отлично! Тогда наша схема сейчас такая:
+- Windows 10 — Cisco Packet Tracer 9.0.0.
+- VirtualBox — Ubuntu Server 26.04.1 с Nagios.
+- Docker — Nagios Core и тестовая камера.
+Но есть важный технический нюанс: Packet Tracer не предоставляет обычного сетевого подключения своих эмулируемых устройств к внешней Ubuntu VM. Поэтому просто подключить Nagios к IP-адресам маршрутизаторов из Packet Tracer не получится. 
+Cisco Community+2
+
+Как предлагаю поступить
+Вариант 1. Учебная симуляция
+
+Создаём корпоративную топологию в Packet Tracer, настраиваем VLAN, маршрутизацию, SNMP и изучаем мониторинг внутри симулятора.
+
+Вариант 2. Полноценный мониторинг через Nagios
+
+Используем виртуальные сетевые устройства, которые могут обмениваться настоящим сетевым трафиком с Ubuntu.
+
+Я бы выбрал второй вариант для полноценной лабораторной, а Packet Tracer оставил для изучения Cisco IOS и проектирования топологии.
+Но сначала проверим нашу текущую сеть
+В Ubuntu выполни:
+
+master@server:~/test_monitoring$ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s3           UP             192.168.0.157/24 fe80::a00:27ff:fe1d:5e13/64 
+docker0          DOWN           172.17.0.1/16 
+br-d8fc2bbf6c65  UP             172.30.0.1/24 fe80::4429:aaff:fe45:37a5/64 
+veth6f53fce@if2  UP             fe80::98fc:20ff:fe9c:3e47/64 
+veth2f124bb@if2  UP             fe80::746c:fcff:fe13:650a/64 
+vethad52853@if2  UP             fe80::9cd2:6bff:fef6:60ca/64 
+master@server:~/test_monitoring$ ip route
+default via 192.168.0.1 dev enp0s3 proto dhcp src 192.168.0.157 metric 100 
+default via 192.168.0.1 dev enp0s3 proto dhcp src 192.168.0.157 metric 1024 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+172.30.0.0/24 dev br-d8fc2bbf6c65 proto kernel scope link src 172.30.0.1 
+192.168.0.0/24 dev enp0s3 proto kernel scope link src 192.168.0.157 
+192.168.0.0/24 dev enp0s3 proto kernel scope link src 192.168.0.157 metric 100 
+192.168.0.1 dev enp0s3 proto dhcp scope link src 192.168.0.157 metric 1024
+
+Отлично! Теперь понятно, как устроена сеть.
+1. Что мы видим
+Твоя Ubuntu имеет адрес:
+192.168.0.157/24
+Это означает:
+- Ubuntu находится в сети 192.168.0.0/24.
+- Шлюз — 192.168.0.1.
+- Docker использует отдельную сеть 172.30.0.0/24.
+- Ubuntu имеет сетевой интерфейс enp0s3.
+Судя по адресу, Ubuntu подключена к твоей домашней сети, вероятно через режим Bridged Adapter в VirtualBox.
+2. Проверим связь Windows ↔ Ubuntu
+На Windows открой PowerShell и выполни:
+
+3. Что это нам даст
+Если Windows и Ubuntu видят друг друга, мы можем использовать Ubuntu с Nagios для мониторинга реальных сетевых устройств в локальной сети.
+
+Но есть нюанс: виртуальные маршрутизаторы и коммутаторы Packet Tracer не становятся полноценными сетевыми устройствами в домашней сети. Для прямого мониторинга их IP потребуется другая виртуализационная среда, например GNS3.
+4. Наша будущая схема
+
+Windows 10
+
+Cisco Packet Tracer 9.0.0
+
+Домашняя сеть 192.168.0.0/24
+
+Ubuntu Server
+
+192.168.0.157
+
+Nagios + Docker
+
+master@server:~/test_monitoring$ ping 192.168.0.157
+PING 192.168.0.157 (192.168.0.157) 56(84) bytes of data.
+64 bytes from 192.168.0.157: icmp_seq=1 ttl=64 time=0.039 ms
+64 bytes from 192.168.0.157: icmp_seq=2 ttl=64 time=0.035 ms
+64 bytes from 192.168.0.157: icmp_seq=3 ttl=64 time=0.080 ms
+64 bytes from 192.168.0.157: icmp_seq=4 ttl=64 time=0.068 ms
+^C
+--- 192.168.0.157 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3096ms
+rtt min/avg/max/mdev = 0.035/0.055/0.080/0.019 ms
+PS C:\Users\n-work> ipconfig                           
+Windows IP Configuration
+Ethernet adapter Ethernet:
+Connection-specific DNS Suffix  . :
+IPv4 Address. . . . . . . . . . . : 192.168.0.196
+Subnet Mask . . . . . . . . . . . : 255.255.255.0
+Default Gateway . . . . . . . . . : 192.168.0.1                                        
+Ethernet adapter Ethernet 4:
+Connection-specific DNS Suffix  . :
+Link-local IPv6 Address . . . . . : fe80::16d7:aa02:caf4:f0ce%8
+IPv4 Address. . . . . . . . . . . : 192.168.56.1
+Subnet Mask . . . . . . . . . . . : 255.255.255.0
+Default Gateway . . . . . . . . . :
+
+Отлично! Теперь у нас есть важная информация.
+1. Сетевая конфигурация
+Устройство	IP-адрес
+Windows 10	192.168.0.196
+Ubuntu Server	192.168.0.157
+Шлюз	192.168.0.1
+VirtualBox Host-Only	192.168.56.1
+
+Одна локальная сеть
+Windows и Ubuntu находятся в одной подсети 192.168.0.0/24. Это хорошая основа для нашей лабораторной.
+
+PS C:\Users\n-work> ping 192.168.0.157                                                                                                                                                      Pinging 192.168.0.157 with 32 bytes of data:                                                  Reply from 192.168.0.157: bytes=32 time<1ms TTL=64                                            Reply from 192.168.0.157: bytes=32 time<1ms TTL=64                                            Reply from 192.168.0.157: bytes=32 time<1ms TTL=64                                            Reply from 192.168.0.157: bytes=32 time<1ms TTL=64                                                                                                                                          Ping statistics for 192.168.0.157:                                                                Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),                                      Approximate round trip times in milli-seconds:                                                    Minimum = 0ms, Maximum = 0ms, Average = 0ms      ...... master@server:~/test_monitoring$ ping 192.168.0.196
+PING 192.168.0.196 (192.168.0.196) 56(84) bytes of data.
+64 bytes from 192.168.0.196: icmp_seq=1 ttl=128 time=0.271 ms
+64 bytes from 192.168.0.196: icmp_seq=2 ttl=128 time=0.582 ms
+64 bytes from 192.168.0.196: icmp_seq=3 ttl=128 time=0.937 ms
+64 bytes from 192.168.0.196: icmp_seq=4 ttl=128 time=0.461 ms
+^C
+--- 192.168.0.196 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3057ms
+rtt min/avg/max/mdev = 0.271/0.562/0.937/0.242 ms
+…
+Отлично! Связь работает в обе стороны
+
+У нас получилась полноценная сетевая связность между Windows и Ubuntu.
+
+Результаты проверки
+Направление
+
+Результат
+
+Windows → Ubuntu
+
+Успешно
+
+Ubuntu → Windows
+
+Успешно
+
+Потери пакетов
+
+0%
+
+Средняя задержка Windows → Ubuntu
+
+менее 1 мс
+
+Средняя задержка Ubuntu → Windows
+
+0,562 мс
+
+Что это нам даёт?
+Теперь можем использовать Ubuntu с Nagios для мониторинга устройств, доступных в домашней сети.
+
+Но для Packet Tracer остаётся ограничение: его виртуальные маршрутизаторы не имеют прямого подключения к домашней сети.
+
+Следующий этап — предлагаю GNS3
+
+GNS3 позволит нам:
+- Запускать виртуальные маршрутизаторы Cisco.
+- Создавать сети с VLAN и маршрутизацией.
+- Подключать виртуальную сеть к Ubuntu.
+- Проверять доступность устройств через Nagios.
+- В перспективе настроить SNMP-мониторинг.
+Мой совет: Packet Tracer оставляем для проектирования, а GNS3 используем для полноценной лабораторной по мониторингу.
+
+Следующим шагом можем установить GNS3 на Windows и подключить его к нашей Ubuntu.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

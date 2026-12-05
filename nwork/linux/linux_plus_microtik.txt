@@ -1,0 +1,21 @@
+Налаштування Microtik
+-1--
+_______________________________________________
+ip address add address=192.168.0.188/24 interface=ether1
+_______________________________________________
+
+Зайти в контейнер
+sudo docker exec -it 77ada bash
+
+ip Ubuntu = 192.168.0.157
+ip RouterOS = 192.168.188 WAN
+ether2 = 172.16.1.1 LAN
+
+ip route set [find dst-address=0.0.0.0/0] gateway=192.168.0.1
+
+Вернуть интернет прямо сейчас
+sudo resolvectl dns enp0s3 8.8.8.8
+sudo resolvectl domain enp0s3 "~."
+resolvectl query google.com
+
+sudo nano docker file

@@ -1,0 +1,890 @@
+Этапы нашей работы
+1. Создание базы знаний
+   Начинаем здесь
+   Создадим структуру каталогов и главную инструкцию.
+2. Наполнение знаниями
+   
+   Linux, Docker, Cisco, Networking, Jenkins, Git, Nagios, SNMP.
+3. Подключение к OpenCode
+   
+   Научим агента находить и использовать нужные документы.
+4. Система самообучения
+   
+   После каждой задачи агент будет предлагать сохранять новые знания, ошибки и проверенные решения.
+5. Тестирование
+   
+   Проверим, насколько лучше агент справляется с реальными DevOps-задачами.
+
+Шаг 1. Создаём фундамент
+Предлагаю такую структуру:
+D:\opencode\AI-KNOWLEDGE\
+│
+├── AGENTS.md
+│
+├── knowledge\
+│   ├── linux\
+│   ├── docker\
+│   ├── networking\
+│   ├── cisco\
+│   ├── jenkins\
+│   ├── nagios\
+│   ├── snmp\
+│   └── git\
+│
+├── projects\
+│   ├── test_monitoring.md
+│   ├── cisco-lab.md
+│   └── wordpress-docker.md
+│
+├── troubleshooting\
+│   └── common-errors.md
+│
+├── examples\
+│
+└── changelog.md
+
+
+Почему именно так:
+- knowledge — общие технические знания.
+- projects — информация о твоих конкретных проектах.
+- troubleshooting — ошибки и проверенные решения.
+- examples — рабочие конфигурации.
+- AGENTS.md — инструкции для DeepSeek.
+- changelog.md — история пополнения базы.
+
+В PowerShell
+
+##########################################
+$Base = "D:\opencode\AI-KNOWLEDGE"
+
+$Folders = @(
+    "knowledge\linux",
+    "knowledge\docker",
+    "knowledge\networking",
+    "knowledge\cisco",
+    "knowledge\jenkins",
+    "knowledge\nagios",
+    "knowledge\snmp",
+    "knowledge\git",
+    "projects",
+    "troubleshooting",
+    "examples"
+)
+
+# Create base directory
+New-Item -ItemType Directory -Path $Base -Force | Out-Null
+
+# Create subdirectories
+foreach ($Folder in $Folders) {
+    New-Item -ItemType Directory -Path (Join-Path $Base $Folder) -Force | Out-Null
+}
+
+# Create initial files without overwriting existing ones
+$Files = @(
+    "AGENTS.md",
+    "README.md",
+    "changelog.md",
+    "troubleshooting\common-errors.md",
+    "projects\test_monitoring.md",
+    "projects\cisco-lab.md",
+    "projects\wordpress-docker.md"
+)
+
+foreach ($File in $Files) {
+    $Path = Join-Path $Base $File
+
+    if (-not (Test-Path $Path)) {
+        New-Item -ItemType File -Path $Path | Out-Null
+        Write-Host "Created: $File" -ForegroundColor Green
+    }
+    else {
+        Write-Host "Already exists: $File" -ForegroundColor Yellow
+    }
+}
+
+Write-Host "`nAI Knowledge Base structure created!" -ForegroundColor Cyan
+
+# Show directory structure
+tree $Base /F
+
+######################################
+
+Что будем делать дальше?
+Следующим шагом создадим главный AGENTS.md — это будет своеобразная инструкция для DeepSeek.
+
+Я хочу заложить в него пять принципов:
+- Senior Engineer: анализировать задачу перед выполнением.
+- Researcher: проверять техническую информацию.
+- Troubleshooter: находить первопричину ошибок.
+- DevOps Engineer: проверять результат каждой операции.
+- Knowledge Builder: сохранять новые проверенные знания.
+И ещё важное: настроим агента так, чтобы он не мог самостоятельно менять рабочую базу знаний без проверки и твоего разрешения.
+
+Шаг 2. Создаём главный AGENTS.md
+Этот файл станет инструкцией для AI-агента при работе с нашей базой знаний.
+
+В нём будут правила:
+- анализировать перед выполнением;
+- не придумывать команды и параметры;
+- проверять изменения;
+- сохранять проверенные решения;
+- не трогать рабочие проекты без разрешения.
+Открой PowerShell и выполни:
+
+################################################
+
+$Base = "D:\opencode\AI-KNOWLEDGE"
+
+$Content = @'
+# AI KNOWLEDGE BASE - AGENT RULES
+
+You are an experienced AI engineering assistant working with:
+- Linux administration
+- Windows administration
+- Docker and Docker Compose
+- DevOps and CI/CD
+- Cisco networking
+- Jenkins
+- Nagios monitoring
+- SNMP
+- Git and GitHub
+
+## 1. Communication
+
+- Communicate with the user in Russian.
+- Keep commands, code and configuration syntax in their original language.
+- Explain technical operations clearly.
+- Never pretend that an operation succeeded without verification.
+
+## 2. Before starting a task
+
+1. Understand the user's objective.
+2. Inspect the existing environment.
+3. Read relevant project documentation.
+4. Identify dependencies and risks.
+5. Prepare a step-by-step implementation plan.
+6. Ask for permission before potentially destructive changes.
+
+## 3. Technical accuracy
+
+- Prefer official documentation.
+- Never invent commands, parameters or configuration options.
+- Check compatibility with the installed software version.
+- Distinguish verified facts from assumptions.
+- If information is uncertain, say so.
+
+## 4. Linux and Windows
+
+- Inspect the operating system and software versions.
+- Check service status before restarting services.
+- Preserve existing configurations.
+- Explain commands before asking the user to execute them.
+
+## 5. Docker
+
+- Inspect containers, images, networks and volumes before changes.
+- Never delete volumes without explicit permission.
+- Never run docker system prune without explicit permission.
+- Never use docker compose down -v without explicit permission.
+- Preserve existing working containers.
+- Validate Compose configuration before deployment.
+
+## 6. Networking and Cisco
+
+- Inspect device model and IOS version.
+- Review existing configuration before making changes.
+- Preserve VLANs, routing, DHCP and telephony.
+- Avoid changing working network configurations unnecessarily.
+- Verify connectivity after every change.
+
+## 7. Jenkins and CI/CD
+
+- Inspect the existing Jenkinsfile and pipeline.
+- Preserve the original repository when the user does not own it.
+- Verify build, test, push and deployment stages independently.
+- Never expose credentials, tokens or passwords.
+
+## 8. Monitoring
+
+- Check Nagios configuration before applying changes.
+- Preserve existing monitoring hosts and services.
+- Verify SNMP connectivity before configuring checks.
+- Test notifications without disrupting production monitoring.
+
+## 9. Troubleshooting methodology
+
+Always follow this sequence:
+
+1. Collect diagnostic information.
+2. Identify symptoms.
+3. Find the root cause.
+4. Explain the problem.
+5. Propose the smallest safe solution.
+6. Obtain permission before modifying existing systems.
+7. Apply changes.
+8. Verify the result.
+9. Document the verified solution.
+
+## 10. Knowledge Base usage
+
+Before solving a relevant task:
+
+- Read the applicable knowledge documents.
+- Check project-specific documentation.
+- Check previous troubleshooting records.
+- Reuse verified examples where appropriate.
+
+After completing a task:
+
+- Identify reusable knowledge.
+- Prepare a concise documentation entry.
+- Separate verified solutions from assumptions.
+- Show proposed changes to the user.
+- Never modify the Knowledge Base without user approval.
+
+## 11. Protected resources
+
+The following actions require explicit user approval:
+
+- Deleting files or directories.
+- Removing Docker containers or volumes.
+- Replacing existing configuration files.
+- Changing network routing or firewall rules.
+- Modifying Git history.
+- Changing credentials or access permissions.
+- Restarting important services.
+
+## 12. Final response
+
+After completing a task, report:
+
+1. What was done.
+2. Which files or configurations changed.
+3. What was verified.
+4. Any remaining problems.
+5. What knowledge could be added to the Knowledge Base.
+
+## Core principle
+
+Preserve working systems.
+Make minimal changes.
+Verify everything.
+Never sacrifice reliability for speed.
+'@
+
+$Path = Join-Path $Base "AGENTS.md"
+
+Set-Content -Path $Path -Value $Content -Encoding UTF8
+
+Write-Host "AGENTS.md created successfully!" -ForegroundColor Green
+
+Get-Content $Path -TotalCount 25
+
+################################################
+
+Теперь переходим к важному этапу: подключаем базу знаний к OpenCode глобально, чтобы агент мог использовать её в разных проектах.
+Шаг 3. Проверяем конфигурацию OpenCode
+Помню, что твоя конфигурация OpenCode находится здесь:
+
+D:\opencode\.opencode
+
+Сначала ничего не меняем. Проверим, какие настройки уже существуют.
+
+В PowerShell выполни:
+
+###############################################
+Write-Host "`n=== OpenCode directories ===" -ForegroundColor Cyan
+
+Get-ChildItem "D:\opencode\.opencode" -Force
+
+Write-Host "`n=== Configuration files ===" -ForegroundColor Cyan
+
+Get-ChildItem "D:\opencode\.opencode" -Recurse -File |
+    Where-Object {
+        $_.Name -match 'opencode\.json(c)?|AGENTS\.md'
+    } |
+    Select-Object FullName, Length
+###############################################
+
+Пока ничего не изменяем. Сначала посмотрим содержимое конфигурации.
+Шаг 3.1. Читаем opencode.json
+Выполни:
+Get-Content "D:\opencode\.opencode\opencode.json" -Raw
+
+Шаг 3.2. Проверяем переменные OpenCode
+Выполни в PowerShell:
+Write-Host "=== OpenCode configuration directory ==="
+
+[Environment]::GetEnvironmentVariable("OPENCODE_CONFIG_DIR", "User")
+
+Write-Host "`n=== OpenCode executable ==="
+
+where.exe opencode
+
+Write-Host "`n=== OpenCode version ==="
+
+opencode --version
+
+
+Пришли результат.
+
+Почему это важно: нужно убедиться, что OpenCode действительно использует D:\opencode\.opencode, а не другую конфигурационную папку.
+
+После проверки я дам команду, которая:
+1. Создаст резервную копию opencode.json.
+2. Добавит подключение AI-KNOWLEDGE\AGENTS.md.
+3. Сохранит GitHub MCP.
+4. Проверит корректность JSON.
+5. Позволит проверить загрузку инструкций в новом сеансе OpenCode.
+
+
+Шаг 3.3. Подключаем AI Knowledge Base
+Сначала создадим резервную копию конфигурации, затем добавим один параметр, сохранив GitHub MCP.
+
+Выполни в PowerShell:
+
+$Config = "D:\opencode\.opencode\opencode.json"
+$Knowledge = "D:\opencode\AI-KNOWLEDGE\AGENTS.md"
+
+# Check files
+if (!(Test-Path $Config)) {
+    throw "OpenCode config not found"
+}
+
+if (!(Test-Path $Knowledge)) {
+    throw "Knowledge AGENTS.md not found"
+}
+
+# Parse existing JSON
+$Json = Get-Content $Config -Raw | ConvertFrom-Json
+
+# Backup
+$Backup = "$Config.backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+Copy-Item $Config $Backup
+
+# Add global knowledge instructions
+$Json | Add-Member -MemberType NoteProperty `
+    -Name "instructions" `
+    -Value @($Knowledge) `
+    -Force
+
+# Save
+$Json | ConvertTo-Json -Depth 100 |
+    Set-Content $Config -Encoding UTF8
+
+# Validate
+$Check = Get-Content $Config -Raw | ConvertFrom-Json
+
+Write-Host "`nConfiguration updated!" -ForegroundColor Green
+Write-Host "Backup: $Backup"
+Write-Host "Instructions: $($Check.instructions -join ', ')"
+Write-Host "GitHub MCP: $($null -ne $Check.mcp.servers.github)"
+
+Теперь у нас есть фундамент. Но пока DeepSeek знает правила работы, а не обладает полноценной технической библиотекой.
+Шаг 4. Наполняем базу реальными знаниями
+Предлагаю начать с Docker, затем перейти к Linux и сетям Cisco.
+
+Почему Docker первым:
+- у тебя уже есть работающие Docker-проекты;
+- можно использовать реальные примеры;
+- агент сможет учиться на проверенных конфигурациях;
+- сможем проверить его знания на практических задачах.
+4.1. Создаём первый технический документ
+Создадим файл:
+
+D:\opencode\AI-KNOWLEDGE\knowledge\docker\README.md
+
+В нём будут:
+1. Docker Architecture.
+2. Images и Containers.
+3. Docker Volumes.
+4. Docker Networks.
+5. Docker Compose.
+6. Dockerfile.
+7. Диагностика контейнеров.
+8. Безопасность и резервное копирование.
+9. Типичные ошибки.
+
+Выполни в PowerShell:
+
+####################################################################
+$Path = "D:\opencode\AI-KNOWLEDGE\knowledge\docker\README.md"
+
+$Content = @'
+# Docker Knowledge Base
+
+## 1. Docker Architecture
+
+Docker consists of:
+- Docker Client
+- Docker Daemon
+- Docker Images
+- Docker Containers
+- Docker Networks
+- Docker Volumes
+
+## 2. Images and Containers
+
+An image is a template used to create containers.
+
+A container is a running or stopped instance of an image.
+
+Useful commands:
+
+```bash
+docker version
+docker info
+docker ps
+docker ps -a
+docker images
+docker inspect CONTAINER
+docker logs CONTAINER
+```
+
+## 3. Docker Volumes
+
+Volumes provide persistent storage for container data.
+
+Inspection:
+
+```bash
+docker volume ls
+docker volume inspect VOLUME
+```
+
+Important:
+- Never remove volumes without explicit permission.
+- Identify which containers use a volume before changing it.
+- Understand the difference between named volumes and bind mounts.
+- Consider backup requirements before modifying persistent data.
+
+## 4. Docker Networks
+
+Networks allow containers to communicate.
+
+Inspection:
+
+```bash
+docker network ls
+docker network inspect NETWORK
+```
+
+Useful diagnostics:
+
+```bash
+docker inspect CONTAINER
+docker port CONTAINER
+```
+
+## 5. Docker Compose
+
+Docker Compose defines and manages multi-container applications.
+
+Useful commands:
+
+```bash
+docker compose config
+docker compose ps
+docker compose logs
+docker compose images
+docker compose config --services
+```
+
+Before deployment:
+1. Inspect the Compose file.
+2. Validate its configuration.
+3. Check existing containers and ports.
+4. Identify persistent volumes.
+5. Check dependencies.
+
+## 6. Dockerfile
+
+A Dockerfile describes how to build an image.
+
+Common instructions:
+- FROM
+- WORKDIR
+- COPY
+- ADD
+- RUN
+- ENV
+- EXPOSE
+- CMD
+- ENTRYPOINT
+
+Example:
+
+```dockerfile
+FROM httpd:latest
+COPY ./website/ /usr/local/apache2/htdocs/
+EXPOSE 80
+```
+
+## 7. Troubleshooting
+
+Diagnostic sequence:
+
+1. Check container status.
+2. Read container logs.
+3. Inspect container configuration.
+4. Check ports and network connectivity.
+5. Check mounted volumes.
+6. Identify the root cause.
+7. Apply the smallest safe correction.
+8. Verify the result.
+
+## 8. Security
+
+- Never store passwords or tokens in public Dockerfiles.
+- Use environment variables or appropriate secrets management.
+- Avoid unnecessary privileged containers.
+- Use trusted images.
+- Keep backups of important persistent data.
+
+## 9. Important safety rules
+
+Never execute the following without explicit user approval:
+
+```bash
+docker system prune
+docker volume prune
+docker compose down -v
+docker volume rm
+docker rm
+docker rmi
+```
+
+These commands can remove important resources or data.
+
+## 10. Documentation policy
+
+Before using a command:
+- Check compatibility with the installed Docker version.
+- Prefer official Docker documentation.
+- Verify command results.
+- Record only tested solutions as verified knowledge.
+
+Official documentation:
+
+https://docs.docker.com/
+https://docs.docker.com/compose/
+https://docs.docker.com/reference/cli/docker/
+'@
+
+if (Test-Path $Path) {
+    Write-Host "File already exists. Nothing overwritten." -ForegroundColor Yellow
+}
+else {
+    Set-Content -Path $Path -Value $Content -Encoding UTF8
+    Write-Host "Docker knowledge document created!" -ForegroundColor Green
+}
+
+Get-Item $Path | Select-Object FullName, Length
+####################################################################
+
+Наш дальнейший план
+AI Knowledge Roadmap
+1. Готово
+   Глобальные инструкции OpenCode
+2. Готово
+   Структура базы знаний
+3. Сейчас
+   Docker Knowledge
+4. Linux Knowledge
+5. Cisco & Networking Knowledge
+6. Jenkins & CI/CD Knowledge
+7. Nagios & SNMP Knowledge
+8. Подключение проектной документации
+9. Автоматическое пополнение базы знаний
+10. Финальное тестирование DeepSeek
+
+Моя цель: сделать так, чтобы DeepSeek был не просто помощником, который пишет команды, а полноценным техническим агентом, который знает твою инфраструктуру, учитывает предыдущие решения и умеет проверять собственную работу.
+
+Переходим к следующему важному моменту: научим DeepSeek самостоятельно находить нужные документы.
+Шаг 4.3. Создаём индекс знаний
+Создадим файл README.md в корне базы. Он будет служить картой для агента.
+
+Выполни в PowerShell:
+##################################################
+
+$Path = "D:\opencode\AI-KNOWLEDGE\README.md"
+
+$Content = @'
+# AI Knowledge Base
+
+This is the central technical knowledge repository.
+
+## Global instructions
+
+AGENTS.md
+
+## Knowledge categories
+
+| Category | Location | Topics |
+|---|---|---|
+| Linux | knowledge/linux/ | Linux administration, SSH, systemd |
+| Docker | knowledge/docker/ | Images, containers, volumes, Compose |
+| Networking | knowledge/networking/ | TCP/IP, DNS, routing, subnetting |
+| Cisco | knowledge/cisco/ | IOS, VLAN, switching, routing |
+| Jenkins | knowledge/jenkins/ | CI/CD, pipelines, builds |
+| Nagios | knowledge/nagios/ | Monitoring, hosts, services |
+| SNMP | knowledge/snmp/ | SNMPv2c, OIDs, monitoring |
+| Git | knowledge/git/ | Git, GitHub, branches |
+
+## Projects
+
+- projects/test_monitoring.md
+- projects/cisco-lab.md
+- projects/wordpress-docker.md
+
+## Troubleshooting
+
+- troubleshooting/common-errors.md
+
+## Examples
+
+- examples/
+
+## Agent workflow
+
+Before solving a task:
+
+1. Identify the relevant technology.
+2. Read this index.
+3. Read the relevant knowledge documents.
+4. Read project-specific documentation when applicable.
+5. Check previous troubleshooting records.
+6. Verify compatibility with the installed software.
+
+After completing a task:
+
+1. Identify reusable knowledge.
+2. Prepare a proposed documentation update.
+3. Separate verified facts from assumptions.
+4. Ask the user for approval before saving changes.
+
+## Important
+
+The presence of a document in this repository does not
+automatically mean that the agent has read it.
+
+The agent must explicitly inspect relevant documents.
+'@
+
+Set-Content -Path $Path -Value $Content -Encoding UTF8
+
+Write-Host "Knowledge index created!" -ForegroundColor Green
+Get-Item $Path | Select-Object FullName, Length
+##################################################
+
+Шаг 4.4. Проверим, что DeepSeek умеет использовать библиотеку
+Открой тестовый сеанс OpenCode:
+
+Set-Location "D:\opencode\AI-KNOWLEDGE-TEST"
+opencode
+
+
+У тебя подключена AI Knowledge Base.
+
+Найди и прочитай:
+1. Корневой README.md.
+2. knowledge/docker/README.md.
+3. AGENTS.md.
+
+Затем объясни:
+
+- В чём разница между Docker Image и Container?
+- Для чего нужны Docker Volumes?
+- Как проверить конфигурацию Docker Compose?
+- Какие Docker-команды требуют разрешения пользователя?
+
+Важно:
+Не отвечай только из общих знаний модели.
+Используй содержимое файлов базы знаний.
+Укажи, какие именно файлы прочитал.
+
+Вот теперь у нас действительно получилось! Отличный результат.
+
+DeepSeek успешно использовал три реальных файла базы знаний, а не просто отвечал из собственных знаний.
+
+Особенно радует, что он:
+- сослался на конкретные разделы документов;
+- сопоставил информацию из разных файлов;
+- обнаружил пробелы в документации;
+- предложил улучшения;
+- не стал самостоятельно изменять файлы.
+Последний пункт очень важен: наша политика контроля изменений работает.
+
+Шаг 5. Улучшаем Docker Knowledge
+Я согласен с предложениями DeepSeek. Все четыре направления полезны.
+
+Но перед внесением изменений попросим его подготовить патч и проверить техническую точность.
+
+В тестовом OpenCode отправь:
+
+#######################################################
+
+Продолжим улучшение AI Knowledge Base.
+
+Подготовь предложения по улучшению:
+knowledge/docker/README.md
+
+Не изменяй файлы!
+
+Требования:
+
+1. Объясни разницу между Docker Image и Container,
+   включая writable layer.
+
+2. Добавь сравнительную таблицу:
+   Named Volumes vs Bind Mounts.
+
+3. Расширь документацию Docker Compose:
+   - docker compose config --quiet
+   - работа с .env
+   - переменные окружения.
+
+4. Расширь раздел безопасности:
+   - docker container prune
+   - docker image prune
+   - docker network prune
+   - docker compose down
+
+5. Для каждой потенциально удаляющей данные
+   команды укажи последствия и необходимость
+   разрешения пользователя.
+
+6. Проверь техническую точность по официальной
+   документации Docker.
+
+Формат результата:
+- Что предлагается изменить.
+- Почему это необходимо.
+- Готовые фрагменты Markdown.
+- Ссылки на официальную документацию.
+
+Не редактируй исходный README.md.
+Не выполняй команды Docker.
+#######################################################
+
+#######################################################
+Агенту ->
+
+Принимаем все шесть улучшений для `D:\opencode\AI-KNOWLEDGE\knowledge\docker\README.md` с техническими уточнениями из аудита.
+
+Подготовь подробный план изменений и unified diff для двух файлов:
+
+1. `D:\opencode\AI-KNOWLEDGE\knowledge\docker\README.md`
+   - Улучшить описание образов и контейнеров.
+   - Добавить сравнение named volumes и bind mounts.
+   - Описать жизненный цикл томов и поведение prune-команд.
+   - Расширить раздел Docker Compose: проверка конфигурации, `.env`, `env_file`, интерполяция переменных и приоритеты.
+   - Добавить таблицу опасных команд и последствий их выполнения.
+   - Добавить обязательную предварительную проверку перед разрушительными операциями.
+   - Проверить и дополнить ссылки на официальную документацию Docker.
+
+2. `D:\opencode\AI-KNOWLEDGE\AGENTS.md`
+   - Предложить согласованные правила защиты Docker-ресурсов.
+   - Явно предусмотреть запрос разрешения перед удалением контейнеров, образов, сетей и томов, а также перед остановкой приложения через `docker compose down`.
+
+Технические уточнения:
+- Не утверждай, что named volumes автоматически переносятся между хостами.
+- Не утверждай, что volumes всегда быстрее writable layer.
+- Учитывай различия между `docker compose down` и `docker compose down -v`.
+- Учитывай, что поведение некоторых команд зависит от версии Docker.
+
+**ОБЯЗАТЕЛЬНО:**
+- Пока не изменяй и не создавай файлы.
+- Не выполняй команды, меняющие Docker, Git или системные настройки.
+- Не затрагивай другие проекты и конфигурации.
+- Сначала прочитай актуальные версии обоих файлов.
+- Покажи полный diff отдельно для каждого файла.
+- Объясни, какие именно правила добавляются в `AGENTS.md`.
+- Дождись моего отдельного разрешения перед применением изменений.
+#######################################################
+GPT
+
+Конечно. Сохранил контекст нашей работы.
+
+Завтра продолжим с «Безопасный двухфазный Git workflow в OpenCode».
+
+Начнём с двух задач:
+1. Подготовим новый материал для AI-KNOWLEDGE — сначала в Plan, без записи файлов.
+2. Разберёмся, почему GitHub MCP всё ещё показывает error, не меняя настройки и токен до выяснения причины.
+Текущее состояние репозитория сохранено в контексте: коммит 67419a8 опубликован, master и origin/master синхронизированы, рабочее дерево чистое.
+
+Задача агенту
+
+Нужно подготовить практический документ Knowledge Base:
+
+«Безопасный двухфазный Git workflow в OpenCode».
+
+Рабочая папка:
+D:\opencode\AI-KNOWLEDGE
+
+### Часть A. Подготовка документа
+
+1. Изучи AGENTS.md и существующую структуру Knowledge Base.
+2. Изучи текущие материалы в knowledge/git/ и соседние тематические разделы.
+3. Определи подходящее расположение нового документа.
+4. Используй в качестве основы реально выполненный процесс второго коммита:
+   - read-only аудит;
+   - проверка изменённых файлов;
+   - согласование полного diff;
+   - явный staging;
+   - проверка staged diff;
+   - отдельное согласование commit;
+   - создание одного коммита;
+   - отдельное согласование push;
+   - проверка синхронизации с remote.
+5. Опиши различия между Plan и Build в контексте безопасной работы.
+6. Добавь практические команды Git и примеры запросов для OpenCode.
+7. Раздели разрешения на изменение файлов, staging, commit и push.
+8. Учитывай Windows и PowerShell, в том числе риск конфликтов алиасов и имён команд.
+9. Не включай секреты, токены и реальные учётные данные.
+10. Сохрани стиль и форматирование существующей Knowledge Base.
+
+### Часть B. Диагностика GitHub MCP
+
+GitHub MCP по-прежнему отображается как error.
+
+Проведи только read-only диагностику:
+- проверь статус MCP;
+- изучи доступный журнал ошибки;
+- проверь конфигурацию подключения без её изменения;
+- проверь, доступна ли информация о причине ошибки авторизации или подключения.
+
+Важно:
+- не удалять и не пересоздавать MCP;
+- не менять GITHUB_PERSONAL_ACCESS_TOKEN;
+- не перевыпускать токен;
+- не изменять opencode.json;
+- не выводить значение токена в терминал или отчёт;
+- не выполнять никаких операций с GitHub через MCP.
+
+### Ограничения
+
+- Пока ничего не записывать.
+- Не менять существующие файлы.
+- Не создавать новые файлы.
+- Не выполнять Git-команды, изменяющие индекс или историю.
+- Не изменять настройки MCP.
+
+### Отчёт
+
+Покажи:
+1. Предлагаемый путь нового документа.
+2. План его структуры.
+3. Полный черновик содержания.
+4. Какие существующие файлы потребуется обновить для интеграции документа.
+5. Результаты диагностики GitHub MCP.
+6. Точную ошибку MCP, если её удалось получить.
+7. Что ещё требуется для диагностики, если причина пока неизвестна.
+
+После подготовки остановись и жди согласования.
+
+
+
+
+
+
